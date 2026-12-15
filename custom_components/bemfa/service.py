@@ -21,6 +21,7 @@ class BemfaService:
         self._hass = hass
         self._bemfa_http = BemfaHttp(hass, uid)
         self._bemfa_mqtt = BemfaMqtt(hass, uid, None)
+        self._unsub_start = None
 
     async def async_start(self, config: dict[str, dict[str, str]]) -> None:
         """Start the servcie, called when Bemfa component starts."""
@@ -40,6 +41,7 @@ class BemfaService:
         # we must make sure this entity's state is available, means this entity has inited.
         # So a check of hass state is necessary.
         def _start(event: Event | None = None):
+            self._unsub_start = None
             for sync in self.collect_supported_syncs():
                 if sync.topic in all_topics:
                     sync.name = all_topics[sync.topic]
@@ -51,7 +53,9 @@ class BemfaService:
             _start()
         else:
             # for situations when hass restarts
-            self._hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _start)
+            self._unsub_start = self._hass.bus.async_listen_once(
+                EVENT_HOMEASSISTANT_STARTED, _start
+            )
 
     async def async_fetch_all_topics(
         self,
@@ -97,4 +101,14 @@ class BemfaService:
 
     def stop(self) -> None:
         """Stop the service, called when Bemfa component stops."""
+        if self._unsub_start is not None:
+            self._unsub_start()
+            self._unsub_start = None
         self._bemfa_mqtt.disconnect()
+
+    async def async_stop(self) -> None:
+        """Stop the service asynchronously."""
+        if self._unsub_start is not None:
+            self._unsub_start()
+            self._unsub_start = None
+        await self._bemfa_mqtt.async_disconnect()

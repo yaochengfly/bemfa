@@ -46,7 +46,9 @@ class TopicSuffix(StrEnum):
 
 MQTT_HOST: Final = "bemfa.com"
 MQTT_PORT: Final = 9501
-MQTT_KEEPALIVE: Final = 600
+MQTT_KEEPALIVE: Final = 60
+MQTT_RECONNECT_MIN_DELAY: Final = 1
+MQTT_RECONNECT_MAX_DELAY: Final = 60
 TOPIC_PUBLISH: Final = "{topic}/set"
 TOPIC_PREFIX: Final = "hass"
 TOPIC_PING: Final = f"{TOPIC_PREFIX}ping"
